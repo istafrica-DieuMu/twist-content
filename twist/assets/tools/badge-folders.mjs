@@ -1,6 +1,7 @@
 // The animated badges: one folder a badge in assets/badges/<Name>/, its name the badge's
 // English name written any way ("come back Kid" is comeback-kid), holding an SVG that plays
-// its intro and then loops (*-animated.svg) and the WAV that starts with it. A badge with a
+// its intro and then loops (the one named "animated" where there are several) and the WAV that
+// starts with it. A badge with a
 // folder has no drawn art in assets/badges (assets/tools/badges.mjs leaves it out); its still,
 // for the small places, is assets/badges/stills/<id>.png (assets/tools/badge-stills.cjs).
 import { readFileSync, readdirSync, existsSync } from "node:fs";
@@ -26,17 +27,18 @@ export function badgeIds() {
   return [...ids];
 }
 
-// The badge folders: { id, dir, svg, wav, still } (files by name, still a path from
-// assets/badges or null), and the folders whose name is no badge.
+// The badge folders: { id, dir, svg, wav, still, gold } (files by name, still and gold
+// paths from assets/badges or null; gold is the still in gold, assets/tools/badge-gold.py),
+// and the folders whose name is no badge.
 export function badgeFolders() {
   const ids = badgeIds(), found = [], unknown = [];
   for (const d of readdirSync(BADGES, { withFileTypes: true })) {
     if (!d.isDirectory() || d.name === "stills") continue;
-    const files = readdirSync(join(BADGES, d.name)), svg = files.find((f) => f.endsWith("-animated.svg"));
+    const files = readdirSync(join(BADGES, d.name)), svgs = files.filter((f) => f.endsWith(".svg")), svg = svgs.find((f) => f.includes("animated")) ?? svgs[0];
     if (!svg) continue;
     const id = ids.find((x) => flat(x) === flat(d.name));
     if (!id) { unknown.push(d.name); continue; }
-    found.push({ id, dir: d.name, svg, wav: files.find((f) => f.endsWith(".wav")) ?? null, still: existsSync(join(BADGES, "stills", `${id}.png`)) ? `stills/${id}.png` : null });
+    found.push({ id, dir: d.name, svg, wav: files.find((f) => f.endsWith(".wav")) ?? null, still: existsSync(join(BADGES, "stills", `${id}.png`)) ? `stills/${id}.png` : null, gold: existsSync(join(BADGES, "stills", `${id}.gold.png`)) ? `stills/${id}.gold.png` : null });
   }
   return { found, unknown };
 }

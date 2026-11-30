@@ -124,3 +124,17 @@
    around it, so it stands larger than the badge alone, with nothing behind it. */
 .bs-stage.anim { width: 260px; height: 260px; margin: -10px 0 -24px; }
 .bs-stage.anim .bm-svg { width: 100%; height: 100%; animation: none; }
+
+/* A badge's Mobile app pack video (anim-ui.js): clear background, so it sits right on the sheet.
+   The still shows under it until the video plays, then hides (the video is see-through). */
+.bm-video { position: relative; z-index: 1; display: block; width: 250px; height: 250px; }
+.bm-video .bm-still { position: absolute; z-index: 0; inset: 15%; width: 70%; height: 70%; object-fit: contain; animation: none; transition: opacity .15s; }
+.bm-video video { position: absolute; z-index: 1; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity .15s; }
+.bm-video.on video { opacity: 1; }
+.bm-video.on .bm-still { opacity: 0; }
+.bs-stage.anim:has(.bm-video) { width: 250px; height: 250px; margin: 0 0 -6px; }
+.an-cele.badge .bm-video { width: 280px; height: 280px; }
+/* The sheet's entrance animation on images (.bs-stage img) would keep the still showing; the
+   video does its own entrance, so the still never animates and is hidden once the video plays. */
+.bs-sheet .bs-stage .bm-video .bm-still, .an-cele .bm-video .bm-still { animation: none !important; }
+.bm-video.on .bm-still { visibility: hidden; }

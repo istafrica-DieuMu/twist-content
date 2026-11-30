@@ -38,7 +38,9 @@ stars; the end of a practice session shows what was done ("3 recaps done").
   "Leseratte Klasse 3", "Bookworm Year 3". One set covers Reception to
   Year 6 and every foreign-language learning year.
 - When every skill behind a badge is at `Remembers it`, the badge turns gold. Gold
-  is a new look on the same badge, not a new badge.
+  is a new look on the same badge, not a new badge. A badge that levels up
+  starts plain again and turns gold once the new year's skills are
+  remembered; the earlier year keeps its gold in the badge's history.
 - German names are things, animals or words that fit every child, so no
   badge needs a male and a female form.
 - Speed, perfect scores, quick checks and Practise tasks earn nothing.
@@ -69,11 +71,50 @@ curricula share them. Topics are too small for badges (de-DE has 161, en-GB
 | Deutsch, English | Spelling | spelling, spelling-strategies | Spelling Wizard | Fehlerfuchs |
 | Deutsch, English | Grammar | lit-de: nouns, verbs, adjectives, sentences, vocabulary; lit-en: grammar | Grammar Guardian | Sprachlupe |
 | Deutsch, English | Speaking | speaking | Golden Mic | Goldenes Mikro |
-| Englisch, French | Listen and speak | listening, speaking | Chatterbox | Quasselstrippe |
-| Englisch, French | Read and write | reading, writing, grammar | Pen Pal | Brieftaube |
-| Englisch, French | Culture | themes, culture-strategies | Globetrotter | Globetrotter |
+| Englisch, DaZ, French | Listen and speak | listening, speaking | Chatterbox | Quasselstrippe |
+| Englisch, DaZ, French | Read and write | reading, writing, grammar | Pen Pal | Brieftaube |
+| Englisch, DaZ, French | Culture | themes, culture-strategies | Globetrotter | Globetrotter |
+| Sachunterricht | Nature and body | world: nature, body | Tree Frog | Laubfrosch |
+| Sachunterricht | Society and time | world: society, time | Time Capsule | Zeitkapsel |
+| Sachunterricht | Places and technology | world: space, technology | Hot Air Balloon | Heißluftballon |
 
-A year with no skills in a strand has no badge for it.
+Sachunterricht pairs its six NRW areas into three strands, so every Klasse
+has at least 5 skills in each (Klasse 1: 8, 6 and 5). One badge per area
+would add six strand badges a year and leave Technik with 1 skill in
+Klasse 1.
+
+DaZ uses the same badges as the language it places. DaZ Start, DaZ 1 and
+DaZ 2 place `fl` skills and earn the Englisch, DaZ, French strands; DaZ
+Buchstaben places `lit-de` letter skills and earns the Deutsch strands. The
+badge carries the DaZ year ("Quasselstrippe DaZ 1"), so a child in Englisch
+and DaZ can hold "Quasselstrippe Lernjahr 1" and "Quasselstrippe DaZ 1" as
+two levels of one badge.
+
+A year with no skills in a strand has no badge for it. A strand with only
+one skill in a year has no badge of its own that year either: its skill
+counts toward its partner strand's badge. Two skills are enough for a
+badge.
+
+| Strand | Partner |
+|---|---|
+| Numbers, Calculating | each other |
+| Shape and space, Measures | each other |
+| Data and chance | Measures |
+| Patterns | Numbers |
+| Reading, Writing | each other |
+| Spelling, Grammar | Writing |
+| Speaking | Reading |
+| Listen and speak, Culture | each other |
+| Read and write | Listen and speak |
+| Nature and body, Society and time | each other |
+| Places and technology | Society and time |
+
+If the partner also has one skill that year, both count toward the
+partner's own partner. In de-DE this folds Patterns into Numbers in
+Klasse 1 to 3, Spelling into Writing in DaZ Buchstaben, and Read and write
+into Listen and speak in DaZ Start. In en-GB it folds Patterns in Years 2, 3
+and 5, Speaking in Years 2 to 6, Spelling in Reception and Year 3, Grammar
+in Reception, Writing in Year 4, and Listen and speak in learning year 3.
 
 ## Milestones
 
@@ -82,8 +123,8 @@ A year with no skills in a strand has no badge for it.
 | Lift-off | Startschuss | The first skill reaches `Can do it` |
 | Pathfinder | Startklar | The first placement check is finished |
 | Summit | Gipfel | The subject's end-of-year check is passed ("Mathe-Gipfel Klasse 3"); one per subject and year |
-| Hat Trick | Hattrick | A strand badge in every subject in the same year; one per year |
-| Legend | Legende | Every skill of a subject is at `Can do it` across the whole curriculum (Klasse 4, Year 6, or the last foreign-language learning year) |
+| Hat Trick | Hattrick | Strand badges in three different subjects in the same year; one per year |
+| Legend | Legende | Every skill of a subject is at `Can do it` across the whole curriculum (Klasse 4, Year 6, the last foreign-language learning year, or DaZ 2) |
 
 ## Remembering
 
@@ -117,10 +158,35 @@ School days in a row; each step is its own badge.
 | Busy Bee | Fleißiges Bienchen | 10, 50, 100, 250, 500, 1000 practice sessions finished |
 | Time Traveller | Zeitreise | 1, 10, 25 skills from a later year brought to `Can do it` |
 
-A child who uses all three subjects through a school year earns about 20 to
-25 badges: up to 14 strand badges, a few milestones, and some streak and
-level steps. The levels and day counts are starting values, tuned from data
+A de-DE child who uses Mathe, Deutsch, Englisch and Sachunterricht through
+a school year earns about 25 to 30 badges: up to 17 strand badges, a few
+milestones (up to one Summit per subject), and some streak and level steps.
+An en-GB child using all three subjects earns about 20 to 25, with up to 14
+strand badges. The levels and day counts are starting values, tuned from data
 like the other thresholds.
+
+## On screen
+
+A badge earned again levels up (option C of the mockups at
+https://twist-badges.netlify.app/mockups/). The screens show as little as
+possible, so a child reads a badge at a glance.
+
+- The shelf holds one copy of each badge. A badge shows its art, its name
+  and a small number for the highest year it has reached. No counts, hints or
+  explanations on the shelf.
+- Grey means not earned yet, colour means earned, gold means remembered.
+- Each subject lists its strand badges and its Summit; milestones, streaks
+  and the growing badges follow. Streaks show the steps earned and the next
+  one only. Growing badges show their level as a short row of marks.
+- Levelling up shows the badge, its name, the old and new number ("1 › 2")
+  and one button. A badge earned for the first time gets the full
+  celebration.
+- Tapping a badge shows it large with its name and year, and below it the
+  years it was earned, each with its date and whether it was gold.
+
+Two other displays were mocked up and set aside for now: a shelf for each
+year with an album of earlier years (option A), and one badge with a stamp
+for each year (option B).
 
 ## Look
 

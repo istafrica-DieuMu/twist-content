@@ -61,9 +61,19 @@ test("a failed check never takes a skill below where it is", () => {
   assert.equal(c.states[k].state, "remembered");
 });
 
+test("a strand with one skill in the year folds into its partner", () => {
+  const c = newChild({ curriculum: "de-DE", year: "klasse-1", band: "6-7" });
+  const year = { math: ["math.numbers-to-20.a", "math.numbers-to-20.b", "math.patterns.c", "math.shapes.d"] };
+  const bs = badges(c, year);
+  // Patterns (1 skill) joins Numbers; Shape and space (1 skill) keeps it, as Measures has none this year.
+  assert.equal(bs.some((b) => b.id === "code-cracker"), false);
+  assert.equal(bs.find((b) => b.id === "number-navigator").need, 3);
+  assert.equal(bs.find((b) => b.id === "shape-shifter").need, 1);
+});
+
 test("strand badges: earned when every skill of the strand in the year can be done, gold when all remembered", () => {
   const c = newChild({ curriculum: "en-GB", year: "year-3", band: "8-10" });
-  const year = { math: ["math.numbers-to-1000.a", "math.numbers-to-1000.b", "math.shapes.c"], "lit-en": ["lit-en.phonics.d"] };
+  const year = { math: ["math.numbers-to-1000.a", "math.numbers-to-1000.b", "math.shapes.c"], "lit-en": ["lit-en.phonics.d"], world: ["world.nature.e", "world.body.f"] };
   setState(c, "math.numbers-to-1000.a", "can_do");
   let nav = badges(c, year).find((b) => b.id === "number-navigator");
   assert.deepEqual([nav.have, nav.need, nav.earned], [1, 2, false]);
@@ -75,9 +85,12 @@ test("strand badges: earned when every skill of the strand in the year can be do
   assert.equal(badges(c, year).find((b) => b.id === "number-navigator").gold, true);
   // A strand with no skills in the year has no badge that year.
   assert.equal(badges(c, year).some((b) => b.id === "data-detective"), false);
-  // Hat Trick needs a strand badge in every subject of the year.
+  // Hat Trick needs strand badges in three different subjects of the year.
   assert.equal(badges(c, year).find((b) => b.id === "hat-trick").earned, false);
   setState(c, "lit-en.phonics.d", "can_do");
+  assert.equal(badges(c, year).find((b) => b.id === "hat-trick").earned, false);
+  setState(c, "world.nature.e", "can_do"); setState(c, "world.body.f", "can_do");
+  assert.equal(badges(c, year).find((b) => b.id === "tree-frog").earned, true);
   assert.equal(badges(c, year).find((b) => b.id === "hat-trick").earned, true);
   assert.equal(badges(c, year).find((b) => b.id === "elephant-memory").level, 1);
 });

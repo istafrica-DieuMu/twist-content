@@ -18,7 +18,7 @@ const T = join(HERE, "../..");
 const PORT = +(process.argv[2] ?? 8765);
 const DRAFT = join(HERE, "draft.html");
 const DATA = join(HERE, ".dev-data.json");
-const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".mp3": "audio/mpeg", ".riv": "application/octet-stream", ".yaml": "text/plain; charset=utf-8" };
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".mp3": "audio/mpeg", ".riv": "application/octet-stream", ".yaml": "text/plain; charset=utf-8", ".mp4": "video/mp4", ".m4a": "audio/mp4", ".webm": "video/webm", ".mov": "video/quicktime", ".wav": "audio/wav" };
 
 let version = 0, building = false, again = false;
 function build() {
@@ -72,7 +72,17 @@ createServer((req, res) => {
   const ext = extname(file).toLowerCase();
   let body = readFileSync(file);
   if (file === DRAFT) body = body.toString().replace("</body>", RELOAD + "</body>");
-  res.writeHead(200, { "Content-Type": TYPES[ext] ?? "application/octet-stream", "Cache-Control": "no-store" });
+  const headers = { "Content-Type": TYPES[ext] ?? "application/octet-stream", "Cache-Control": "no-store", "Accept-Ranges": "bytes" };
+  // Range requests: Safari plays audio and video only when the server answers them.
+  const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range ?? "");
+  if (range && file !== DRAFT) {
+    const size = body.length;
+    const start = range[1] === "" ? size - +range[2] : +range[1], end = range[1] !== "" && range[2] !== "" ? Math.min(+range[2], size - 1) : size - 1;
+    if (Number.isNaN(start) || start < 0 || start >= size || end < start) { res.writeHead(416, { "Content-Range": `bytes */${size}` }); return res.end(); }
+    res.writeHead(206, { ...headers, "Content-Range": `bytes ${start}-${end}/${size}`, "Content-Length": end - start + 1 });
+    return res.end(body.subarray(start, end + 1));
+  }
+  res.writeHead(200, headers);
   res.end(body);
 }).listen(PORT, "127.0.0.1", () => console.log(`player dev: http://localhost:${PORT}/pages/player/draft.html (rebuilds and reloads on change)`));
 

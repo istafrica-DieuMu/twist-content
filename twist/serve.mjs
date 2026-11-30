@@ -38,7 +38,7 @@ const DATA = process.env.TWIST_DATA ?? join(ROOT, "..", ".twist-data");
 const store = API_URL ? apiStore(API_URL) : fileStore(DATA, { seedLogin: process.env.TWIST_USER, seedPassword: process.env.TWIST_PASS });
 const api = createApi(store, { secureCookies: process.env.COOKIE_SECURE === "1", trustProxy: process.env.TRUST_PROXY === "1" });
 const SERVED = ["pages", "assets"];
-const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".mp3": "audio/mpeg", ".wav": "audio/wav", ".ogg": "audio/ogg", ".woff2": "font/woff2", ".yaml": "text/plain; charset=utf-8", ".md": "text/plain; charset=utf-8" };
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".mp3": "audio/mpeg", ".wav": "audio/wav", ".ogg": "audio/ogg", ".woff2": "font/woff2", ".yaml": "text/plain; charset=utf-8", ".md": "text/plain; charset=utf-8" , ".mp4": "video/mp4", ".m4a": "audio/mp4", ".webm": "video/webm", ".mov": "video/quicktime" };
 const ZIP = new Set([".html", ".js", ".mjs", ".css", ".json", ".svg", ".yaml", ".md"]);
 const zipped = new Map(); // path -> { mtime, body }
 

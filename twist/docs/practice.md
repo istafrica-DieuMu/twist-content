@@ -360,8 +360,10 @@ pretend child and the time machine.
   flame on each day played, today outlined, the streak, the best run and
   the days to the next streak badge; the badges (`badges`, rewards.md):
   the earned ones, "Fast geschafft" / "Almost there" (the three closest,
-  with a bar, only the next streak badge among them), and the rest folded
-  away, each with how to earn it; stars per subject, each opening Study;
+  with a bar, only the next streak badge among them), and "Alle" / "All"
+  opening a screen of every badge by kind (subjects, milestones, memory,
+  streaks, effort), each with how to earn it (the rewards popover's last row
+  opens it too); stars per subject, each opening Study;
   drill records, each opening its drill map.
 - **Badges** (`badges`): strand badges for the child's year (every skill of
   the strand placed in the year at `can_do`; gold when all `remembered`),

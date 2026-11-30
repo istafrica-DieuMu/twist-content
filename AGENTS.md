@@ -41,8 +41,9 @@ git repo kept separate from schoolido-learning.
       assets/badges/<Name>/ (the badge's English name; an SVG that plays its
       intro and loops, and the WAV that starts with it), found by the build;
       `node twist/assets/tools/badge-stills.cjs` (needs Playwright) makes
-      their stills in assets/badges/stills/ for the small places. The rest
-      stay as drawn in assets/badges. assets/icons/ holds Twist's own icons
+      their stills in assets/badges/stills/ for the small places. All 32
+      badges of docs/rewards.md have a folder; one without would be drawn
+      by assets/tools/badges.mjs. assets/icons/ holds Twist's own icons
       (the streak's flame, stars, badges), each still and animated. The Parents Lab tab shows pages/parents-lab, the ideas for the
       parents dashboard (player/parents-ui.js, parents.css).
       The right panel follows the open screen (player/side-ui.js): each

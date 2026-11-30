@@ -50,8 +50,9 @@ export function streak(child) {
 // A lesson finished in the app: the first lesson starts the skill; a skill
 // check decides Can do it or Practised, never taking a skill below where it is.
 // Strand badges (rewards.md, Strand badges): one per strand and year, earned when
-// every skill of the strand placed in the child's year is at Can do it; gold
-// when all are at Remembers it. A skill's area is the middle part of its id.
+// every skill of the strand placed in the child's year is at Can do it; a badge
+// earned again in a later year levels up. Gold when all are at Remembers it. A
+// skill's area is the middle part of its id, matched within the strand's subject.
 export const STRANDS = [
   ["number-navigator", "math", ["numbers-to-20", "numbers-to-100", "numbers-to-1000", "large-numbers", "fractions", "decimals", "percentages-ratio"]],
   ["calculation-ace", "math", ["add-sub-to-20", "add-sub-to-100", "add-sub-to-1000", "mult-div", "mult-div-larger", "written-add-sub", "written-mult-div", "word-problems"]],
@@ -67,7 +68,19 @@ export const STRANDS = [
   ["chatterbox", "fl", ["listening", "speaking"]],
   ["pen-pal", "fl", ["reading", "writing", "grammar"]],
   ["globetrotter", "fl", ["themes", "culture-strategies"]],
+  ["tree-frog", "world", ["nature", "body"]],
+  ["time-capsule", "world", ["society", "time"]],
+  ["hot-air-balloon", "world", ["space", "technology"]],
 ];
+// A strand with one skill in a year has no stamp of its own: its skill counts
+// toward its partner (rewards.md, the partner table), following the chain if
+// the partner has one skill too.
+export const PARTNER = {
+  "number-navigator": "calculation-ace", "calculation-ace": "number-navigator", "shape-shifter": "measure-master", "measure-master": "shape-shifter",
+  "data-detective": "measure-master", "code-cracker": "number-navigator", bookworm: "wordsmith", wordsmith: "bookworm",
+  "spelling-wizard": "wordsmith", "grammar-guardian": "wordsmith", "golden-mic": "bookworm", chatterbox: "globetrotter",
+  globetrotter: "chatterbox", "pen-pal": "chatterbox", "tree-frog": "time-capsule", "time-capsule": "tree-frog", "hot-air-balloon": "time-capsule",
+};
 export const MEMORY = [1, 10, 25, 50, 100, 200, 300, 400];
 const CAN = ["can_do", "remembered", "needs_refresh"];
 // Every badge with where the child is on it. yearSkills maps a subject to the
@@ -77,9 +90,21 @@ const CAN = ["can_do", "remembered", "needs_refresh"];
 export function badges(child, yearSkills) {
   const st = (k) => child.states[k]?.state ?? "not_started", out = [];
   const subjs = Object.keys(yearSkills);
+  const strand = {};
   for (const [id, group, areas] of STRANDS) {
     const subj = subjs.find((x) => (group === "lit" ? x.startsWith("lit-") : x === group));
-    const ks = subj ? yearSkills[subj].filter((k) => areas.includes(k.split(".")[1])) : [];
+    strand[id] = { subj, ks: subj ? yearSkills[subj].filter((k) => areas.includes(k.split(".")[1])) : [] };
+  }
+  // Fold single-skill strands into their partner, in table order.
+  for (const [id] of STRANDS) {
+    if (strand[id].ks.length !== 1) continue;
+    let to = PARTNER[id], hops = 0;
+    while (to && strand[to].ks.length === 1 && hops++ < STRANDS.length) to = PARTNER[to];
+    // A partner with no skills this year takes nothing: the strand keeps its one skill.
+    if (to && strand[to].subj === strand[id].subj && strand[to].ks.length) { strand[to].ks.push(...strand[id].ks); strand[id].ks = []; }
+  }
+  for (const [id] of STRANDS) {
+    const { subj, ks } = strand[id];
     if (!ks.length) continue;
     const have = ks.filter((k) => CAN.includes(st(k))).length;
     out.push({ id, kind: "strand", subj, have, need: ks.length, earned: have === ks.length, gold: ks.every((k) => st(k) === "remembered") });
@@ -87,7 +112,9 @@ export function badges(child, yearSkills) {
   const all = Object.keys(child.states), can = all.filter((k) => CAN.includes(st(k))).length, rem = all.filter((k) => st(k) === "remembered").length;
   out.push({ id: "lift-off", kind: "milestone", have: Math.min(can, 1), need: 1, earned: can > 0 });
   const bySubj = subjs.filter((x) => out.some((b) => b.subj === x));
-  out.push({ id: "hat-trick", kind: "milestone", have: bySubj.filter((x) => out.some((b) => b.subj === x && b.earned)).length, need: bySubj.length, earned: bySubj.length > 0 && bySubj.every((x) => out.some((b) => b.subj === x && b.earned)) });
+  // Hat Trick: strand stamps in three different subjects in the same year.
+  const withStamp = bySubj.filter((x) => out.some((b) => b.subj === x && b.earned)).length;
+  out.push({ id: "hat-trick", kind: "milestone", have: Math.min(withStamp, 3), need: 3, earned: withStamp >= 3 });
   for (const id of ["pathfinder", "summit", "legend"]) out.push({ id, kind: "milestone", earned: false });
   const mem = MEMORY.filter((n) => rem >= n).length;
   out.push({ id: "elephant-memory", kind: "memory", level: mem, have: rem, need: MEMORY[mem] ?? null, earned: mem > 0 });

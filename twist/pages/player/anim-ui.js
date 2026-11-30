@@ -116,7 +116,7 @@ function celebrate(screens, then) {
       const anim = BADGE_ANIM[s.id];
       stage.innerHTML = anim ? badgeAnimImg(s.id) : `<div class="an-glow"></div><div class="an-badge"></div><img src="${badgeArt(s.id)}" alt="">`;
       if (!anim) clean.push(lottieIn($(".an-glow", stage), "Reward-light-bg.json", true), lottieIn($(".an-badge", stage), "badge.json", false));
-      if (anim) wireAnim(stage, s.id); else sfx("module-complete");
+      if (anim) { wireAnim(stage, s.id); clean.push({ destroy: stopBadge }); } else sfx("module-complete");
       $("h2", o).textContent = C.badge; $("p", o).textContent = badgeName(s.id);
     }
     buzz(20);
@@ -218,10 +218,13 @@ const BADGE_WHAT = {
   chatterbox: ["Alles zum Hören und Sprechen deines Lernjahrs können", "Every listening and speaking skill of your year"],
   "pen-pal": ["Alles zum Lesen und Schreiben deines Lernjahrs können", "Every reading and writing skill of your year"],
   globetrotter: ["Alles zu Land und Leuten deines Lernjahrs können", "Every culture skill of your year"],
+  "tree-frog": ["Alles zu Natur und Körper deiner Klasse können", "Every nature and body skill of your year"],
+  "time-capsule": ["Alles zu Zusammenleben und Zeit deiner Klasse können", "Every society and time skill of your year"],
+  "hot-air-balloon": ["Alles zu Räumen und Technik deiner Klasse können", "Every places and technology skill of your year"],
   "lift-off": ["Deine erste Fähigkeit können", "Your first skill at Can do it"],
   pathfinder: ["Deinen ersten Einstufungstest machen", "Finish your first placement check"],
   summit: ["Den Test am Schuljahresende bestehen", "Pass the end-of-year check"],
-  "hat-trick": ["Ein Abzeichen in jedem Fach im selben Jahr", "A badge in every subject in the same year"],
+  "hat-trick": ["Abzeichen in drei Fächern im selben Jahr", "Badges in three subjects in the same year"],
   legend: ["Jede Fähigkeit eines Fachs bis zum Ende können", "Every skill of a subject, all the way to the end"],
   "elephant-memory": ["Fähigkeiten, die du dir gemerkt hast", "Skills you remember"],
   "comeback-kid": ["Eine Fähigkeit zurückholen, die du fast vergessen hattest", "Bring back a skill you had nearly forgotten"],
@@ -247,12 +250,37 @@ function badgeDate(day) {
 // A badge from assets/badges/<Name>/: its SVG plays the intro and then loops by itself; its
 // sound starts with the SVG (when sound effects are on). Played again, the SVG loads anew so
 // it starts from the beginning.
+// A badge with a Mobile app pack (assets/badges/mobile/<id>/) plays its intro video with its
+// sound and haptics, then loops the idle video and its sound, as the pack's recipe says. The
+// video has a clear background: HEVC with alpha in Safari, VP9 with alpha elsewhere (Safari
+// plays WebM but without its alpha). Its still shows until the video plays.
 const badgeSound = new Audio(); badgeSound.preload = "auto";
+const badgeIdleSound = new Audio(); badgeIdleSound.loop = true;
 let badgePlays = 0;
-const badgeAnimImg = (id) => `<img class="bm-svg" src="${A}${BADGE_ANIM[id].svg}" alt="">`;
+const badgeAnimImg = (id) => BADGE_ANIM[id].video
+  ? `<span class="bm-video">${BADGE_ANIM[id].still ? `<img class="bm-still" src="${A}${BADGE_ANIM[id].still}" alt="">` : ""}<video class="bm-vid" muted playsinline preload="auto"></video></span>`
+  : `<img class="bm-svg" src="${A}${BADGE_ANIM[id].svg}" alt="">`;
+function stopBadge() { badgePlays++; badgeSound.pause(); badgeIdleSound.pause(); document.querySelectorAll(".bm-vid").forEach((v) => v.pause()); }
+const ALPHA_EXT = /Apple/.test(navigator.vendor) ? "mov" : "webm";
+function wireVideo(vid, a) {
+  const play = ++badgePlays, sound = SFX_ON() && !appOffScreen();
+  // The still shows until the video really plays, so a video that cannot load never leaves an empty stage.
+  vid.parentElement.classList.remove("on");
+  vid.onplaying = () => vid.parentElement.classList.add("on");
+  vid.loop = false; vid.onended = null; vid.src = A + a.video.intro[ALPHA_EXT];
+  vid.onended = () => {
+    if (play !== badgePlays) return;
+    vid.loop = true; vid.src = A + a.video.idle[ALPHA_EXT]; vid.play().catch(() => {});
+    if (sound && a.sound.idle) { badgeIdleSound.src = A + a.sound.idle; badgeIdleSound.currentTime = 0; badgeIdleSound.play().catch(() => {}); }
+  };
+  vid.play().catch(() => {});
+  if (sound && a.sound.intro) { badgeSound.src = A + a.sound.intro; badgeSound.currentTime = 0; badgeSound.play().catch(() => {}); }
+  if (a.haptics && VIBRATE_ON()) navigator.vibrate?.(a.haptics);
+}
 function wireAnim(stage, id) {
-  const img = $(".bm-svg", stage), a = BADGE_ANIM[id]; if (!img) return;
-  badgeSound.pause();
+  const a = BADGE_ANIM[id]; stopBadge();
+  const vid = $(".bm-vid", stage); if (vid && a.video) return wireVideo(vid, a);
+  const img = $(".bm-svg", stage); if (!img) return;
   img.onload = () => { if (!a.wav || !SFX_ON() || appOffScreen()) return; badgeSound.src = A + a.wav; badgeSound.currentTime = 0; badgeSound.play().catch(() => {}); };
   img.src = `${A}${a.svg}?play=${++badgePlays}`;
 }
@@ -284,7 +312,7 @@ function badgeSheet(b) {
   // A tap: an animated badge plays its intro again; a drawn one spins.
   stage.onclick = () => { buzz(10); if (anim) return wireAnim(stage, b.id); img.classList.remove("spin"); void img.offsetWidth; img.classList.add("spin"); sfx(b.earned ? "option-picked" : "piece-locked"); };
   let gone = false;
-  const close = () => { if (gone) return; gone = true; if (anim) badgeSound.pause(); document.removeEventListener("keydown", key); o.classList.add("out"); scrim.classList.add("out"); setTimeout(() => { clean.forEach((x) => x?.destroy?.()); o.remove(); scrim.remove(); }, 260); };
+  const close = () => { if (gone) return; gone = true; if (anim) stopBadge(); document.removeEventListener("keydown", key); o.classList.add("out"); scrim.classList.add("out"); setTimeout(() => { clean.forEach((x) => x?.destroy?.()); o.remove(); scrim.remove(); }, 260); };
   const key = (e) => { if (e.key === "Escape") close(); };
   document.addEventListener("keydown", key);
   scrim.onclick = close; $(".go", o).onclick = close; $(".go", o).focus({ preventScroll: true });

@@ -1,6 +1,7 @@
 // Stills of the animated badges (badge-folders.mjs: assets/badges/<Name>/*-animated.svg) to
 // assets/badges/stills/<id>.png, the badge at rest after its intro, cut to the
-// badge (the canvas around it is room for the celebration), on a clear ground.
+// badge (the canvas around it is room for the celebration), on a clear ground, then trimmed to
+// a square just around it, so every badge fills its still the same.
 // The player shows a still where the badge is small and the animation in the
 // badge's sheet. Some badges animate with SMIL, some with CSS, so each plays
 // in real time and is then paused. Needs Playwright:
@@ -36,7 +37,14 @@ function keepBadge(src) {
     // Kept: the shape and a pixel around it, its soft edge.
     const near = (i) => { const x = i % w; return lab[i] === best || (x > 0 && lab[i - 1] === best) || (x < w - 1 && lab[i + 1] === best) || lab[i - w] === best || lab[i + w] === best; };
     for (let i = 0; i < w * h; i++) if (!near(i)) px[i * 4 + 3] = 0;
-    g.putImageData(d, 0, 0); done(c.toDataURL("image/png"));
+    g.putImageData(d, 0, 0);
+    // Cut to the badge, in a square with a little room, whatever room its drawing leaves around it.
+    let x0 = w, y0 = h, x1 = 0, y1 = 0;
+    for (let i = 0; i < w * h; i++) if (px[i * 4 + 3]) { const x = i % w, y = (i - x) / w; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    if (x1 < x0) return done(c.toDataURL("image/png"));
+    const side = Math.round(Math.max(x1 - x0, y1 - y0) * 1.04) + 2, sq = Object.assign(document.createElement("canvas"), { width: side, height: side });
+    sq.getContext("2d").drawImage(c, x0, y0, x1 - x0 + 1, y1 - y0 + 1, Math.round((side - (x1 - x0)) / 2), Math.round((side - (y1 - y0)) / 2), x1 - x0 + 1, y1 - y0 + 1);
+    done(sq.toDataURL("image/png"));
   }; im.src = src; });
 }
 
@@ -46,7 +54,8 @@ function keepBadge(src) {
   for (const name of unknown) console.warn(`${name}: no badge of that name in docs/rewards.md`);
   const folders = found.map((f) => ({ id: f.id, file: join(DIR, f.dir, f.svg) }));
   mkdirSync(OUT, { recursive: true });
-  const b = await chromium.launch();
+  // The browser Playwright downloads, else the Google Chrome installed.
+  const b = await chromium.launch().catch(() => chromium.launch({ channel: "chrome" }));
   await Promise.all(folders.map(async ({ id, file }) => {
     const p = await b.newPage({ viewport: { width: SIZE, height: SIZE } });
     await p.goto("file://" + file);

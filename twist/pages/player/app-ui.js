@@ -201,9 +201,10 @@ function wireRow(scr) { scr.querySelectorAll(".deck").forEach((d, j) => deck(d, 
 function deck(el, offset = 0) {
   const slides = [...el.children], n = slides.length, segs = el.nextElementSibling?.matches(".dk-bar") ? [...el.nextElementSibling.children] : [];
   if (n < 2) return;
-  const ghost = "ghost" in el.dataset, dy = ghost ? 20 : 10, shrink = ghost ? 0.08 : 0.05, peek = ghost ? 1 : 2;
+  // Only the next card peeks out under the front one (blurred, anim in app.css); the rest stay hidden.
+  const ghost = "ghost" in el.dataset, dy = ghost ? 20 : 14, shrink = ghost ? 0.08 : 0.05, peek = 1;
   const h = Math.max(...slides.map((s) => s.offsetHeight));
-  // Room under the front card only for the cards that peek out (10 px each, two at most).
+  // Room under the front card only for the card that peeks out.
   slides.forEach((s) => (s.style.height = `${h}px`)); el.style.height = `${h + dy * Math.min(peek, n - 1)}px`;
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches, EASE = "transform .42s cubic-bezier(.22,.8,.25,1), opacity .3s";
   let i = Math.min(n - 1, +el.dataset.start || 0), x0 = null, y0 = null, dx = 0, moved = false, held = false, busy = false, wait = null;
@@ -218,8 +219,9 @@ function deck(el, offset = 0) {
     const z = back ? n + 1 : n - k;
     s.style.transition = ease ? EASE : "none";
     s.style.transform = `translate(${tx}px, ${Math.max(0, d) * dy}px) rotate(${rot}deg) scale(${1 - Math.max(0, d) * shrink})`;
-    s.style.opacity = d > peek + 0.2 && !(k === 0 || back) ? 0 : 1; s.style.zIndex = z;
-    s.classList.toggle("front", k === 0); s.inert = k !== 0;
+    // A card turned away fades as it goes, so a turn never leaves a tilted card on show.
+    s.style.opacity = k === 0 ? Math.max(0, 1 + Math.min(0, p) * 1.6) : back ? Math.max(0, 1.6 * p - 0.6) : d > peek + 0.2 ? 0 : 1; s.style.zIndex = z;
+    s.classList.toggle("front", k === 0); s.classList.toggle("peek", !back && k !== 0 && d <= peek + 0.2); s.inert = k !== 0;
   });
   // The timer: a line on top of each card; only the front one runs.
   const timers = ghost ? [] : slides.map((s) => { const card = s.lastElementChild; card.insertAdjacentHTML("beforeend", '<i class="dk-timer" aria-hidden="true"><b></b></i>'); return card.lastElementChild; });
@@ -383,7 +385,6 @@ function renderTrack() {
   const lines = rows.map((r, i) => r.topicStart && i ? `<i class="tr-unit" style="top:${mid(i) - 1}px;--gap:${TR.stone / 2 + 12}px"></i>` : "").join("");
   const stones = rows.map((r, i) => `<button class="tr-stone ${r.state}" data-i="${i}" style="top:${top(i) + (TR.decor - TR.stoneH) / 2}px;left:${at(-TR.stone / 2)};width:${TR.stone}px" aria-label="${esc(r.s.title[lg] ?? r.s.title.de)}"><img src="study/${files}-stone-${r.state === "done" ? "done" : "active"}.png" alt=""></button>`).join("");
   // Each skill's stars under its stone; they stay when the skate's card stands on the stone.
-  const starRow = rows.map((r, i) => `<span class="tr-st ${r.state}" style="top:${top(i) + (TR.decor + TR.stoneH) / 2 + 2}px">${starsOf3(stateKey(r.s))}</span>`).join("");
   const mascot = rows.length ? `<img class="tr-mascot" data-i="${cur}" src="${A}mascot/start-2.png" alt="" style="top:${mid(cur) - TR.mascot * 1.05}px;left:${at(TR.decor / 2 - TR.mascot * 1.2)};width:${TR.mascot}px">` : "";
   scr.style.setProperty("--subj", colour); scr.style.removeProperty("--top");
   scr.innerHTML = `<div class="status"></div>
@@ -395,7 +396,7 @@ function renderTrack() {
     </header>
     <div class="pr-home app-page tr-page" style="--route:${look.route};--g1:${look.grad[0]};--g2:${look.grad[1]};--soft:${look.soft}">
       <button class="tr-card"><i><img src="study/${art}.svg" alt=""></i><span><b id="trUnit"></b><b id="trLesson"></b></span>${CHEVRON}</button>
-      <div class="tr-path ${art}" style="height:${top(rows.length) + 420}px">${arcs}${lines}${stones}${starRow}${mascot}<div class="tr-tip up" aria-live="polite" hidden></div></div>
+      <div class="tr-path ${art}" style="height:${top(rows.length) + 420}px">${arcs}${lines}${stones}${mascot}<div class="tr-tip up" aria-live="polite" hidden></div></div>
     </div><div class="tr-fade" aria-hidden="true"></div>`;
   scr.appendChild(appTabs("study"));
   wireHeader(scr);
@@ -512,7 +513,7 @@ function rewardsPopover(anchor, tab = "badges") {
     badges: `<h4 class="hm-step">${esc(R.recent)}</h4>
       ${got.length ? `<div class="bd-grid">${got.slice(0, 3).map(badgeTile).join("")}</div>` : `<p class="pr-empty">${esc(R.none)}</p>`}
       <h4 class="hm-step">${esc(R.next)}</h4><div class="bd-grid">${next.map(badgeTile).join("")}</div>
-      <details class="bd-all"><summary>${esc(R.rest(got.length > 3 ? rest.length + got.length - 3 : rest.length))}${CHEVRON}</summary><div class="bd-grid">${[...got.slice(3), ...rest].map(badgeTile).join("")}</div></details>`,
+      <button class="bd-all bd-open" data-allbd>${esc(ALLBD_TXT[PL()].title)} (${all.length})${CHEVRON}</button>`,
   };
   const count = { streak: s.current, stars: allStars(c), badges: got.length };
   const icon = { streak: `${flameImg(s.current)}`, stars: `<img src="${iconSrc("star")}" alt="">`, badges: `<img src="${iconSrc("badges")}" alt="">` };
@@ -536,6 +537,7 @@ function rewardsPopover(anchor, tab = "badges") {
   m.addEventListener("close", close);
   scrim.onclick = close; $(".rw-x", m).onclick = close; document.addEventListener("keydown", esc_);
   m.querySelectorAll("[data-k]").forEach((b) => b.onclick = () => show(b.dataset.k));
+  m.addEventListener("click", (e) => { if (e.target.closest("[data-allbd]")) renderAllBadges(); });
   scr.append(scrim, m); show(tab); $(`[data-k="${tab}"]`, m).focus();
 }
 
@@ -702,7 +704,8 @@ const BADGE_NAME = {
   "measure-master": ["Messprofi", "Measure Master"], "data-detective": ["Datenspürnase", "Data Detective"], "code-cracker": ["Geheimcode", "Code Cracker"],
   bookworm: ["Leseratte", "Bookworm"], wordsmith: ["Schreibfeder", "Wordsmith"], "spelling-wizard": ["Fehlerfuchs", "Spelling Wizard"],
   "grammar-guardian": ["Sprachlupe", "Grammar Guardian"], "golden-mic": ["Goldenes Mikro", "Golden Mic"], chatterbox: ["Quasselstrippe", "Chatterbox"],
-  "pen-pal": ["Brieftaube", "Pen Pal"], globetrotter: ["Globetrotter", "Globetrotter"], "lift-off": ["Startschuss", "Lift-off"], pathfinder: ["Startklar", "Pathfinder"],
+  "pen-pal": ["Brieftaube", "Pen Pal"], globetrotter: ["Globetrotter", "Globetrotter"], "tree-frog": ["Laubfrosch", "Tree Frog"],
+  "time-capsule": ["Zeitkapsel", "Time Capsule"], "hot-air-balloon": ["Heißluftballon", "Hot Air Balloon"], "lift-off": ["Startschuss", "Lift-off"], pathfinder: ["Startklar", "Pathfinder"],
   summit: ["Gipfel", "Summit"], "hat-trick": ["Hattrick", "Hat Trick"], legend: ["Legende", "Legend"], "elephant-memory": ["Elefantengedächtnis", "Elephant Memory"],
   "comeback-kid": ["Stehaufmännchen", "Comeback Kid"], "like-clockwork": ["Wie ein Uhrwerk", "Like Clockwork"], "busy-bee": ["Fleißiges Bienchen", "Busy Bee"],
   "time-traveller": ["Zeitreise", "Time Traveller"],
@@ -732,7 +735,7 @@ const BADGE_ANIM = D.badgeAnim ?? {};
 // small; animated in the rewards' big rows. A streak not lit yet shows the flame grey.
 const iconSrc = (name, animated = false) => `${A}icons/${name}${animated ? "-animated" : ""}.svg`;
 const flameImg = (on, animated = false) => `<img class="ic-flame${on ? "" : " off"}" src="${iconSrc("flame", animated && on)}" alt="">`;
-const badgeArt = (id, gold = false) => BADGE_ANIM[id]?.still ? A + BADGE_ANIM[id].still : `${A}badges/${id}${gold ? ".gold" : ""}.svg`;
+const badgeArt = (id, gold = false) => BADGE_ANIM[id]?.still ? A + ((gold && BADGE_ANIM[id].gold) || BADGE_ANIM[id].still) : `${A}badges/${id}${gold ? ".gold" : ""}.svg`;
 function badgeTile(b) {
   const T = AT(), part = b.need ? Math.min(1, b.have / b.need) : 0;
   const line = b.earned ? (b.gold ? T.gold : b.level ? T.level(b.level) : b.kind === "strand" ? T.earnedIn(yearName(childYearFor(b.subj))) : T.earned)
@@ -754,8 +757,8 @@ function weekStrip(c) {
 // this week, my next badge, my badges on a shelf, my stars. Records live with the sprints on
 // Practice; settings behind the gear. Older bands get the same sections, denser and plainer.
 const ME2 = {
-  de: { week: "Diese Woche", next: "Dein nächstes Abzeichen", got: "Deine Abzeichen", all: "Alle", stars: "Deine Sterne", starsAll: "Sterne", still: (n) => `Noch ${n}`, streak: (n) => `${n} ${n === 1 ? "Tag" : "Tage"} in Folge`, none: "Noch keins. Das erste kommt mit deiner ersten Fähigkeit auf „Kann ich“.", change: "Bild ändern" },
-  en: { week: "This week", next: "Your next badge", got: "Your badges", all: "All", stars: "Your stars", starsAll: "Stars", still: (n) => `${n} to go`, streak: (n) => `${n}-day streak`, none: "None yet. The first comes with your first skill at I can do it.", change: "Change picture" },
+  de: { week: "Diese Woche", next: "Dein nächstes Abzeichen", got: "Deine Abzeichen", all: "Alle", stars: "Deine Sterne", starsAll: "Sterne", still: (n) => `Noch ${n}`, none: "Noch keins. Das erste kommt mit deiner ersten Fähigkeit auf „Kann ich“.", change: "Bild ändern" },
+  en: { week: "This week", next: "Your next badge", got: "Your badges", all: "All", stars: "Your stars", starsAll: "Stars", still: (n) => `${n} to go`, none: "None yet. The first comes with your first skill at I can do it.", change: "Change picture" },
 };
 function renderMe() {
   const T = AT(), M = ME2[PL()], c = appChild(), scr = $("#screen"), lg = PL(), dense = bandUI().dense;
@@ -766,7 +769,7 @@ function renderMe() {
   scr.style.setProperty("--subj", BRAND); scr.style.removeProperty("--top");
   scr.innerHTML = `<div class="status"></div><div class="pr-home app-page me${dense ? " me-dense" : ""}">
     <header class="me-hero fun-band" style="--room:${ROOM.me}"><button class="me-av" data-pic aria-label="${esc(M.change)}">${avatar(c, dense ? "" : "lg")}<i>${PENCIL}</i></button>
-      <div><h2>${esc(c.name ?? T.meTitle)}</h2><small><span>${esc(yearName(c.year))}</span><span>${flameImg(s.current)}${esc(M.streak(s.current))}</span></small></div>
+      <div><h2>${esc(c.name ?? T.meTitle)}</h2><small><span>${esc(yearName(c.year))}</span></small></div>
       <button class="me-gear" data-settings aria-label="${esc(ST().title)}">${GEAR}</button></header>
     <h3 class="pr-h">${esc(M.week)}</h3>
     <section class="me-card me-streak" id="me-week">${weekStrip(c)}<small class="me-note">${nextStreak ? `${esc(nextStreak)}. ` : ""}${esc(T.streakNote)}</small></section>
@@ -775,7 +778,6 @@ function renderMe() {
       <i class="pr-bar" style="--c:#6849dd"><i style="width:${(100 * nb.have) / nb.need}%"></i></i><em>${esc(M.still(nb.need - nb.have))}</em></span></button>` : ""}
     <h3 class="pr-h pr-hrow">${esc(M.got)}${all.length ? `<button class="pr-link" id="meAll">${esc(M.all)} (${all.length}) ${CHEVRON}</button>` : ""}</h3>
     ${got.length ? `<div class="me-shelf scroll-fade">${got.map((b) => `<button class="me-bd" data-bd="${b.id}"><img src="${badgeArt(b.id, b.gold)}" alt=""><small>${esc(badgeName(b.id))}</small></button>`).join("")}</div>` : `<p class="pr-empty">${esc(M.none)}</p>`}
-    <div id="meAllList" hidden><div class="bd-grid">${all.map(badgeTile).join("")}</div></div>
     <h3 class="pr-h">${esc(M.stars)}</h3>
     <section class="me-stars"><div class="me-total"><b>${stars}</b><span>★ ${esc(M.starsAll)}</span></div>
       <div class="me-chips">${subs.map((x) => `<button data-subj="${x}" style="--c:${colourOf(x)}"><b>★ ${starsOf(x)}</b><small>${esc(SUBJ_NAME[c.curriculum][x] ?? x)}</small></button>`).join("")}</div></section>
@@ -783,8 +785,28 @@ function renderMe() {
   scr.appendChild(appTabs("me"));
   wireHeader(scr); scrollFades(scr);
   $("[data-pic]", scr).onclick = () => { appTab("settings"); APP.editPic = true; renderSettings(); };
-  $("#meAll", scr)?.addEventListener("click", (e) => { const l = $("#meAllList", scr); l.hidden = !l.hidden; e.currentTarget.classList.toggle("open", !l.hidden); });
+  $("#meAll", scr)?.addEventListener("click", () => renderAllBadges());
   scr.querySelectorAll("[data-subj]").forEach((b) => b.onclick = () => { APP.subj = b.dataset.subj; APP.year = null; APP.topic = null; APP.q = ""; appTab("study"); });
+}
+
+/* ---------- All badges: a screen of their own, from Me's "All" and the rewards popover ---------- */
+// Every badge by kind, earned ones first in each, with how many are earned; a tap opens the
+// badge (anim-ui.js). Back goes to the tab it came from.
+const ALLBD_TXT = {
+  de: { title: "Alle Abzeichen", earned: (a, b) => `${a} von ${b} verdient`, kinds: { strand: "Fächer", milestone: "Meilensteine", memory: "Gedächtnis", streak: "Serien", effort: "Fleiß" } },
+  en: { title: "All badges", earned: (a, b) => `${a} of ${b} earned`, kinds: { strand: "Subjects", milestone: "Milestones", memory: "Memory", streak: "Streaks", effort: "Effort" } },
+};
+function renderAllBadges() {
+  document.querySelector(".rw-pop")?.dispatchEvent(new Event("close"));
+  const X = ALLBD_TXT[PL()], scr = $("#screen"), all = myBadges(), from = APP.tab ?? "me";
+  const kinds = [...new Set(all.map((b) => b.kind))];
+  scr.style.setProperty("--top", "var(--screen-bg)");
+  scr.innerHTML = `<div class="status"></div><div class="pr-home pr-page app-page bd-page">
+    <header class="pr-band" style="--c:${BRAND}"><button class="pr-back" aria-label="${esc(PT().back)}">${CHEVRON}</button><h2>${esc(X.title)}</h2><small>${esc(X.earned(all.filter((b) => b.earned).length, all.length))}</small></header>
+    ${kinds.map((k) => { const bs = all.filter((b) => b.kind === k).sort((x, y) => y.earned - x.earned); return `<h3 class="pr-h pr-hrow">${esc(X.kinds[k] ?? k)}<small>${bs.filter((b) => b.earned).length}/${bs.length}</small></h3><div class="bd-grid">${bs.map(badgeTile).join("")}</div>`; }).join("")}
+  </div>`;
+  $(".pr-back", scr).onclick = () => appTab(from);
+  scr.appendChild(appTabs(from === "settings" ? "me" : from));
 }
 
 /* ---------- Settings: opened from the gear on Me, or the picture on Start ---------- */

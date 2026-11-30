@@ -249,7 +249,20 @@ for (const name of folders.unknown) console.warn(`assets/badges/${name}: no badg
 for (const f of folders.found) {
   const at = (file) => ["badges", f.dir, file].map(encodeURIComponent).join("/");
   if (!f.still) console.warn(`assets/badges/${f.dir}: no still (run node twist/assets/tools/badge-stills.cjs)`);
-  badgeAnim[f.id] = { svg: at(f.svg), wav: f.wav ? at(f.wav) : null, still: f.still ? `badges/${f.still}` : null };
+  badgeAnim[f.id] = { svg: at(f.svg), wav: f.wav ? at(f.wav) : null, still: f.still ? `badges/${f.still}` : null, gold: f.gold ? `badges/${f.gold}` : null };
+}
+// The Mobile app pack of each badge (assets/tools/badge-mobile-pack.py), where there is one:
+// the intro and idle video (clear background: MOV for Safari, WebM for the rest) with their
+// sound and the haptic timeline play in the badge's sheet;
+// the small stills (assets/badges/stills, made from the pack) show everywhere else.
+const MOBILE = join(T, "assets/badges/mobile");
+if (existsSync(MOBILE)) for (const id of readdirSync(MOBILE)) {
+  const dir = join(MOBILE, id), has = (f) => existsSync(join(dir, f)), at = (f) => `badges/mobile/${id}/${f}`;
+  if (!["intro.mov", "idle.mov", "intro.webm", "idle.webm"].every(has)) continue;
+  const haptics = has("haptics.json") ? JSON.parse(readFileSync(join(dir, "haptics.json"), "utf8")).webVibrate ?? null : null;
+  badgeAnim[id] = { ...badgeAnim[id], video: { intro: { mov: at("intro.mov"), webm: at("intro.webm") }, idle: { mov: at("idle.mov"), webm: at("idle.webm") } }, sound: { intro: has("intro.m4a") ? at("intro.m4a") : null, idle: has("idle.m4a") ? at("idle.m4a") : null }, haptics,
+    still: existsSync(join(T, "assets/badges/stills", `${id}.png`)) ? `badges/stills/${id}.png` : badgeAnim[id]?.still ?? null,
+    gold: existsSync(join(T, "assets/badges/stills", `${id}.gold.png`)) ? `badges/stills/${id}.gold.png` : badgeAnim[id]?.gold ?? null };
 }
 const data = { built: new Date().toISOString().slice(0, 10), assets: "../../assets/", badgeAnim, learningYears: LEARNING_YEARS, tracks: TRACKS, sets, phrases, objects, colours, pics, voices: { chosen: voices.chosen, assign: voices.assign }, skills: skillRecs, drills };
 // --data-out <file> also writes the data, so dev.mjs can rebuild the page from it alone.
